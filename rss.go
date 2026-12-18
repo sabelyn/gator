@@ -6,6 +6,10 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sabelyn/gator/internal/database"
 )
 
 type RssFeed struct {
@@ -21,7 +25,7 @@ type RssItem struct {
 	Title       string `xml:"title"`
 	Link        string `xml:"link"`
 	Description string `xml:"description"`
-	PubDate     string `xml:"pubDate"`
+	PublishedAt     string `xml:"pubDate"`
 }
 
 func ScrapeFeeds(s *State) error {
@@ -35,14 +39,30 @@ func ScrapeFeeds(s *State) error {
 		return err
 	}
 
+	fmt.Println("Fetching feed at", next.Url)
 	feed, err := FetchFeed(context.Background(), next.Url)
 	if err != nil {
 		return err;
 	}
 
-	fmt.Println(feed.Channel.Title)
 	for _, item := range feed.Channel.Items {
-		fmt.Println("* ", item.Title)
+		post := database.CreatePostParams{
+			ID: uuid.New(),
+			Title: item.Title,
+			Description: item.Description,
+			Url: item.Link,
+			FeedID: next.ID,
+		}
+		t, ok := tryParseTime(item.PublishedAt)
+		if ok {
+			post.PublishedAt.Time = t
+			post.PublishedAt.Valid = true
+		}
+
+		err := s.Db.CreatePost(context.Background(), post)
+		if err != nil {
+			fmt.Println(err)
+		}
 	}
 
 	return nil
@@ -84,4 +104,31 @@ func unescape(feed *RssFeed) {
 		item.Title = html.UnescapeString(item.Title)
 		item.Description = html.UnescapeString(item.Description)
 	}
+}
+
+var layouts []string = []string{
+	time.Layout,
+	time.RubyDate   ,
+	time.RFC1123    ,
+	time.RFC1123Z   ,
+	time.RFC3339    ,
+	time.DateTime  ,
+	time.DateOnly  ,
+	"Mon, 2 Jan 2006 15:04:05 MST",
+	"Mon, 2 Jan 2006 15:04:05 -0700",
+}
+
+func tryParseTime(s string) (time.Time, bool) {
+	if len(s) == 0 {
+		return time.Time{}, false
+	}
+
+	for _, l := range layouts {
+		t, err := time.Parse(l, s)
+		if err == nil {
+			return t, true
+		}
+	}
+
+	return time.Time{}, false
 }

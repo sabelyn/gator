@@ -48,6 +48,7 @@ func main() {
 	commands.Register("follow", MiddlewareLoggedIn(HandlerFollow))
 	commands.Register("following", MiddlewareLoggedIn(HandlerFollowing))
 	commands.Register("unfollow", MiddlewareLoggedIn(HandlerUnfollow))
+	commands.Register("browse", MiddlewareLoggedIn(HandlerBrowse))
 
 	args := os.Args
 	if len(args) < 2 {

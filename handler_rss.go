@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,13 +20,11 @@ func HandlerAgg(s *State, c Command) error {
 		return err
 	}
 
-	fmt.Println("Collecting feeds every", string(dur))
+	fmt.Println("Collecting feeds every", dur)
 	ticker := time.NewTicker(dur)
 	for ; ; <- ticker.C {
 		ScrapeFeeds(s)
 	}
-
-	return nil
 }
 
 func HandlerAddFeed(s *State, c Command, user database.User) error {
@@ -130,5 +129,31 @@ func HandlerUnfollow(s *State, c Command, user database.User) error {
 	}
 
 	fmt.Println(user.Name, "has successfully unfollowed", feed.Name)
+	return nil
+}
+
+func HandlerBrowse(s *State, c Command, user database.User) error {
+	limit := 2
+	if len(c.Args) > 0 {
+		passedLimit, err := strconv.Atoi(c.Args[0])
+		if err == nil {
+			limit = passedLimit
+		}
+	}
+
+	posts, err := s.Db.GetPostsForUser(context.Background(), database.GetPostsForUserParams{
+		UserID: user.ID,
+		Limit: int32(limit),
+	})
+	if err != nil {
+		return err
+	}
+
+	for _, post := range posts {
+		fmt.Println(post.Title)
+		fmt.Println(post.Description)
+		fmt.Println("----------")
+	}
+
 	return nil
 }
