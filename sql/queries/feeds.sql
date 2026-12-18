@@ -31,3 +31,13 @@ where users.id = $1;
 -- name: DeleteFeedFollow :exec
 delete from feed_follows
 where user_id = $1 and feed_id = $2;
+
+-- name: GetNextFeedToFetch :one
+select id, url from feeds
+order by last_fetched_at nulls first
+limit 1;
+
+-- name: SetFeedAsFetched :exec
+update feeds
+set last_fetched_at = current_timestamp
+where id = $1;

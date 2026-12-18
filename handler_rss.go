@@ -10,18 +10,19 @@ import (
 )
 
 func HandlerAgg(s *State, c Command) error {
-	feed, err := FetchFeed(context.Background(), "https://www.wagslane.dev/index.xml")
+	if len(c.Args) < 1 {
+		return fmt.Errorf("Provide an interval like '1m' or '1h'.")
+	}
+
+	dur, err := time.ParseDuration(c.Args[0])
 	if err != nil {
 		return err
 	}
 
-	fmt.Println(feed.Channel.Title)
-	fmt.Println(feed.Channel.Description)
-		fmt.Println("---------")
-	for _, item := range feed.Channel.Items {
-		fmt.Println(item.Title)
-		fmt.Println(item.Description)
-		fmt.Println("---------")
+	fmt.Println("Collecting feeds every", string(dur))
+	ticker := time.NewTicker(dur)
+	for ; ; <- ticker.C {
+		ScrapeFeeds(s)
 	}
 
 	return nil

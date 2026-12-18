@@ -24,6 +24,30 @@ type RssItem struct {
 	PubDate     string `xml:"pubDate"`
 }
 
+func ScrapeFeeds(s *State) error {
+	next, err := s.Db.GetNextFeedToFetch(context.Background())
+	if err != nil {
+		return err
+	}
+
+	err = s.Db.SetFeedAsFetched(context.Background(), next.ID)
+	if err != nil {
+		return err
+	}
+
+	feed, err := FetchFeed(context.Background(), next.Url)
+	if err != nil {
+		return err;
+	}
+
+	fmt.Println(feed.Channel.Title)
+	for _, item := range feed.Channel.Items {
+		fmt.Println("* ", item.Title)
+	}
+
+	return nil
+}
+
 func FetchFeed(c context.Context, url string) (*RssFeed, error) {
 	var feed *RssFeed = &RssFeed{}
 	req, err := http.NewRequestWithContext(c, "GET", url, nil)
