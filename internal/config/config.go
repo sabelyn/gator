@@ -13,12 +13,16 @@ type Config struct{
 	DbUrl string `json:"db_url"`
 	CurrentUserName string `json:"current_user_name"`
 }
-func(cfg *Config) SetUser(name string) {
+func(cfg *Config) SetUser(name string) error {
 	if name == cfg.CurrentUserName {
-		return
+		return nil
 	}
 	cfg.CurrentUserName = name
-	writeConfig(cfg)
+	err := writeConfig(cfg)
+	if err != nil {
+		return err
+	}
+	return nil
 }
 
 func Read() (Config, error) {

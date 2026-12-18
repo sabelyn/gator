@@ -1,12 +1,21 @@
 package main
 
 import (
+	"database/sql"
 	"fmt"
 	"log"
 	"os"
 
 	"github.com/sabelyn/gator/internal/config"
+	"github.com/sabelyn/gator/internal/database"
+
+	_ "github.com/lib/pq"
 )
+
+type State struct{
+	Config *config.Config
+	Db *database.Queries
+}
 
 func main() {
 	cfg, err := config.Read()
@@ -15,12 +24,39 @@ func main() {
 		os.Exit(1)
 	}
 
-	cfg.SetUser("Sabel")
-	cfg, err = config.Read()
+	db, err := sql.Open("postgres", cfg.DbUrl)
 	if err != nil {
 		log.Fatal(err)
 		os.Exit(1)
 	}
 
+	state := State{
+		Config: &cfg,
+		Db: database.New(db),
+	}
+
+	commands := Commands{
+		Handlers: make(map[string]func(*State, Command) error),
+	}
+	commands.Register("login", HandlerLogin)
+	commands.Register("register", HandlerRegister)
+
+	args := os.Args
+	if len(args) < 2 {
+		log.Fatal(fmt.Errorf("Please enter a command followed by any required arguments."))
+		os.Exit(1)
+	}
+
+	command := Command{
+		Name: args[1],
+		Args: args[2:],
+	}
+	err = commands.Run(&state, command)
+	if err != nil {
+		log.Fatal(err)
+		os.Exit(1)
+	}
+
+	cfg, err = config.Read()
 	fmt.Println(cfg)
 }
