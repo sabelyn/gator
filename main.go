@@ -40,6 +40,8 @@ func main() {
 	}
 	commands.Register("login", HandlerLogin)
 	commands.Register("register", HandlerRegister)
+	commands.Register("reset", HandlerReset)
+	commands.Register("users", HandlerUsers)
 
 	args := os.Args
 	if len(args) < 2 {

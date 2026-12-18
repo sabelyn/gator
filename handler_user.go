@@ -54,3 +54,31 @@ if err != nil {
 fmt.Println(user)
 return nil
 }
+
+func HandlerReset(s *State, c Command) error {
+	err := s.Db.Reset(context.Background())
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("All users deleted successfully")
+	return nil
+}
+
+func HandlerUsers(s *State, c Command) error {
+	users, err := s.Db.GetUsers(context.Background())
+	if err != nil {
+		return err
+	}
+
+	currentUser := s.Config.CurrentUserName
+	for _, user := range users {
+		text := "* " + user.Name
+		if currentUser == user.Name {
+			text += " (current)"
+		}
+		fmt.Println(text)
+	}
+
+	return nil
+}
