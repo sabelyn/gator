@@ -42,6 +42,11 @@ func main() {
 	commands.Register("register", HandlerRegister)
 	commands.Register("reset", HandlerReset)
 	commands.Register("users", HandlerUsers)
+	commands.Register("agg", HandlerAgg)
+	commands.Register("addfeed", HandlerAddFeed)
+	commands.Register("feeds", HandlerListFeeds)
+	commands.Register("follow", HandlerFollow)
+	commands.Register("following", HandlerFollowing)
 
 	args := os.Args
 	if len(args) < 2 {
@@ -58,7 +63,4 @@ func main() {
 		log.Fatal(err)
 		os.Exit(1)
 	}
-
-	cfg, err = config.Read()
-	fmt.Println(cfg)
 }
