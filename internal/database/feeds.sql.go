@@ -99,6 +99,21 @@ func (q *Queries) CreateFeedFollow(ctx context.Context, arg CreateFeedFollowPara
 	return i, err
 }
 
+const deleteFeedFollow = `-- name: DeleteFeedFollow :exec
+delete from feed_follows
+where user_id = $1 and feed_id = $2
+`
+
+type DeleteFeedFollowParams struct {
+	UserID uuid.UUID
+	FeedID uuid.UUID
+}
+
+func (q *Queries) DeleteFeedFollow(ctx context.Context, arg DeleteFeedFollowParams) error {
+	_, err := q.db.ExecContext(ctx, deleteFeedFollow, arg.UserID, arg.FeedID)
+	return err
+}
+
 const getFeedByUrl = `-- name: GetFeedByUrl :one
 select id, created_at, updated_at, name, url, user_id from feeds where feeds.url = $1
 `
@@ -122,7 +137,7 @@ select feed_follows.id, feed_follows.created_at, feed_follows.updated_at, feed_f
 from feed_follows
 join users on users.id = feed_follows.user_id
 join feeds on feeds.id = feed_follows.feed_id
-where users.name = $1
+where users.id = $1
 `
 
 type GetFeedFollowsForUserRow struct {
@@ -145,8 +160,8 @@ type GetFeedFollowsForUserRow struct {
 	Username    string
 }
 
-func (q *Queries) GetFeedFollowsForUser(ctx context.Context, name string) ([]GetFeedFollowsForUserRow, error) {
-	rows, err := q.db.QueryContext(ctx, getFeedFollowsForUser, name)
+func (q *Queries) GetFeedFollowsForUser(ctx context.Context, id uuid.UUID) ([]GetFeedFollowsForUserRow, error) {
+	rows, err := q.db.QueryContext(ctx, getFeedFollowsForUser, id)
 	if err != nil {
 		return nil, err
 	}

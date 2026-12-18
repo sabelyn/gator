@@ -27,14 +27,9 @@ func HandlerAgg(s *State, c Command) error {
 	return nil
 }
 
-func HandlerAddFeed(s *State, c Command) error {
+func HandlerAddFeed(s *State, c Command, user database.User) error {
 	if len(c.Args) < 2 {
 		return fmt.Errorf("Please provide a name and url for the feed.")
-	}
-
-	user, err := s.Db.GetUser(context.Background(), s.Config.CurrentUserName)
-	if err != nil {
-		return err
 	}
 
 	feedParams := database.CreateFeedParams{
@@ -50,10 +45,10 @@ func HandlerAddFeed(s *State, c Command) error {
 	if err != nil {
 		return err
 	}
-	
+
 	fmt.Println(feed)
 
-	err = HandlerFollow(s, Command{ Name: "follow", Args: []string{ feed.Url },})
+	err = HandlerFollow(s, Command{ Name: "follow", Args: []string{ feed.Url },}, user)
 	if err != nil {
 		return err
 	}
@@ -74,17 +69,12 @@ func HandlerListFeeds(s *State, c Command) error {
 	return nil
 }
 
-func HandlerFollow(s *State, c Command) error {
+func HandlerFollow(s *State, c Command, user database.User) error {
 	if len(c.Args) < 1 {
 		return fmt.Errorf("Provide a URL to the feed to follow.")
 	}
 
 	feed, err := s.Db.GetFeedByUrl(context.Background(), c.Args[0])
-	if err != nil {
-		return err
-	}
-
-	user, err := s.Db.GetUser(context.Background(), s.Config.CurrentUserName)
 	if err != nil {
 		return err
 	}
@@ -106,8 +96,8 @@ func HandlerFollow(s *State, c Command) error {
 	return nil
 }
 
-func HandlerFollowing(s *State, c Command) error {
-	follows, err := s.Db.GetFeedFollowsForUser(context.Background(), s.Config.CurrentUserName)
+func HandlerFollowing(s *State, c Command, user database.User) error {
+	follows, err := s.Db.GetFeedFollowsForUser(context.Background(), user.ID)
 	if err != nil {
 		return err
 	}
@@ -116,5 +106,28 @@ func HandlerFollowing(s *State, c Command) error {
 		fmt.Println("* ", follow.Feedname)
 	}
 
+	return nil
+}
+
+func HandlerUnfollow(s *State, c Command, user database.User) error {
+	if len(c.Args) < 1 {
+		return fmt.Errorf("Provide the url of the feed to unsubscribe from.")
+	}
+
+	feed, err := s.Db.GetFeedByUrl(context.Background(), c.Args[0])
+	if err != nil {
+		return err
+	}
+
+	params := database.DeleteFeedFollowParams{
+		UserID: user.ID,
+		FeedID: feed.ID,
+	}
+	err = s.Db.DeleteFeedFollow(context.Background(), params)
+	if err != nil {
+		return err
+	}
+
+	fmt.Println(user.Name, "has successfully unfollowed", feed.Name)
 	return nil
 }

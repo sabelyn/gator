@@ -43,10 +43,11 @@ func main() {
 	commands.Register("reset", HandlerReset)
 	commands.Register("users", HandlerUsers)
 	commands.Register("agg", HandlerAgg)
-	commands.Register("addfeed", HandlerAddFeed)
+	commands.Register("addfeed", MiddlewareLoggedIn(HandlerAddFeed))
 	commands.Register("feeds", HandlerListFeeds)
-	commands.Register("follow", HandlerFollow)
-	commands.Register("following", HandlerFollowing)
+	commands.Register("follow", MiddlewareLoggedIn(HandlerFollow))
+	commands.Register("following", MiddlewareLoggedIn(HandlerFollowing))
+	commands.Register("unfollow", MiddlewareLoggedIn(HandlerUnfollow))
 
 	args := os.Args
 	if len(args) < 2 {

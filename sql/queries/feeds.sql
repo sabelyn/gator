@@ -26,4 +26,8 @@ select *, feeds.name as feedname, users.name as username
 from feed_follows
 join users on users.id = feed_follows.user_id
 join feeds on feeds.id = feed_follows.feed_id
-where users.name = $1;
+where users.id = $1;
+
+-- name: DeleteFeedFollow :exec
+delete from feed_follows
+where user_id = $1 and feed_id = $2;
